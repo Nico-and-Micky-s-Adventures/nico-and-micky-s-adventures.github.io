@@ -1,0 +1,39 @@
+---
+import Anneau from '../components/prochains/Anneau.astro';
+import Layout from '../layouts/Layout.astro';
+import { getProchains } from '../lib/jeux';
+
+const prochains = await getProchains();
+---
+
+<Layout
+	titre="Prochains jeux"
+	description="Les jeux auxquels Nico et Micky n'ont pas encore joué, et qu'ils attendent de découvrir à deux."
+	image={prochains[0]?.data.images[0].src}
+>
+	<section class="overflow-hidden pt-6 pb-18 md:pt-10">
+		<div class="cadre">
+			<h1 class="titre text-[clamp(42px,6.4vw,96px)]">Prochains jeux</h1>
+			{
+				prochains.length > 0 ? (
+					<p class="mt-4 max-w-[50ch] text-xl text-craie">
+						Ceux auxquels on n'a pas encore joué.{' '}
+						<span class="noscript:hidden">
+							Faites tourner l'anneau pour voir ce qui nous attend.
+						</span>
+					</p>
+				) : (
+					<>
+						<p class="mt-4 max-w-[50ch] text-xl text-craie">
+							Rien de prévu pour le moment : on cherche encore notre prochaine aventure.
+						</p>
+						<a href="/jeux/" class="bouton mt-8">
+							Voir nos jeux
+						</a>
+					</>
+				)
+			}
+		</div>
+		{prochains.length > 0 && <Anneau prochains={prochains} />}
+	</section>
+</Layout>

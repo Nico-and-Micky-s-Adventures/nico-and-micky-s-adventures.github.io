@@ -1,0 +1,135 @@
+---
+import type { Prochain } from '../../lib/jeux';
+import Photo from '../Photo.astro';
+import { cadrage } from './cadrage';
+import Fiche from './Fiche.astro';
+
+interface Props {
+	prochains: Prochain[];
+}
+
+const { prochains } = Astro.props;
+
+const PANNEAUX_MIN = 8;
+const tours = Math.ceil(PANNEAUX_MIN / prochains.length);
+const panneaux = Array.from({ length: tours }, (_, tour) =>
+	prochains.map(({ data: { titre, images } }, jeu) => ({
+		jeu,
+		titre,
+		image: images[tour % images.length],
+		repete: tour >= images.length,
+	})),
+).flat();
+
+const pas = 360 / panneaux.length;
+// Rayon, en largeurs de panneau, qui garde le même écart entre voisins quel que soit leur nombre.
+const rayon = 1 / (1.69 * Math.tan(Math.PI / panneaux.length));
+const [precedent, suivant] =
+	prochains.length > 1
+		? ['Jeu précédent', 'Jeu suivant']
+		: ['Image précédente', 'Image suivante'];
+---
+
+<anneau-jeux class="block">
+	<div
+		data-scene
+		role="group"
+		aria-label="Anneau d'images des prochains jeux, à faire tourner avec les flèches gauche et droite"
+		tabindex="0"
+		class="scene relative cursor-grab touch-pan-y overflow-hidden -outline-offset-3 select-none data-saisi:cursor-grabbing -mt-6 noscript:hidden"
+		style={{ '--rayon': rayon }}
+	>
+		{
+			panneaux.map(({ jeu, titre, image, repete }, i) => (
+				<div
+					data-panneau
+					data-jeu={jeu}
+					data-annonce={`${titre} : ${image.alt}`}
+					class="panneau"
+					style={{ '--angle': `${i * pas}deg` }}
+				>
+					<Photo
+						src={image.src}
+						alt={repete ? '' : image.alt}
+						sizes="(min-width: 1391px) 500px, (min-width: 700px) 36vw, 240px"
+						largeurs={[480, 720, 1000]}
+						prioritaire={i === 0}
+						loading="eager"
+						draggable="false"
+						class={`pointer-events-none aspect-video w-full ${cadrage(image.src)}`}
+					/>
+				</div>
+			))
+		}
+	</div>
+
+	<div class="cadre flex flex-col gap-x-12 gap-y-8 pt-2 md:flex-row-reverse md:items-start md:justify-between">
+		<div data-commandes class="flex shrink-0 gap-2.5 noscript:hidden">
+			<button type="button" data-aller="-1" aria-label={precedent} class="commande w-13">
+				<svg aria-hidden="true" viewBox="0 0 24 24" class="size-5.5 fill-none stroke-current stroke-3"><path d="M15 4 7 12l8 8"></path></svg>
+			</button>
+			<button type="button" data-aller="1" aria-label={suivant} class="commande w-13">
+				<svg aria-hidden="true" viewBox="0 0 24 24" class="size-5.5 fill-none stroke-current stroke-3"><path d="m9 4 8 8-8 8"></path></svg>
+			</button>
+			<button type="button" data-pause class="commande min-w-30 px-5">Pause</button>
+		</div>
+
+		<div data-fiches class="grid min-w-0 flex-1 noscript:gap-14 noscript:pt-10">
+			{prochains.map((prochain, i) => <Fiche prochain={prochain} active={i === 0} />)}
+		</div>
+	</div>
+
+	<p data-annonces aria-live="polite" class="sr-only"></p>
+</anneau-jeux>
+
+<script>
+	import { Anneau } from './anneau';
+	customElements.define('anneau-jeux', Anneau);
+</script>
+
+<style>
+	.scene {
+		height: clamp(380px, 48.5vw, 660px);
+		container-type: inline-size;
+		perspective: 1700px;
+		perspective-origin: 50% 40%;
+	}
+
+	.panneau {
+		--largeur: clamp(210px, 32.2cqw, 448px);
+		--r: calc(var(--largeur) * var(--rayon));
+		position: absolute;
+		top: 49%;
+		left: 50%;
+		width: var(--largeur);
+		/* Le premier translateZ garde le panneau de face à la même distance pour tout rayon. */
+		transform: translate(-50%, -50%) translateZ(calc(var(--largeur) * 0.4 - var(--r)))
+			rotateX(-9deg) rotateY(var(--angle)) translateZ(var(--r));
+		z-index: calc(100 + 100 * cos(var(--angle)));
+		filter: brightness(calc(0.28 + 0.72 * pow((cos(var(--angle)) + 1) / 2, 1.3)));
+		will-change: transform, filter;
+		/* Absent de Firefox, où l'anneau s'affiche simplement sans reflet. */
+		-webkit-box-reflect: below 10px linear-gradient(transparent 62%, rgb(0 0 0 / 0.34));
+	}
+
+	.commande {
+		display: inline-flex;
+		height: 52px;
+		align-items: center;
+		justify-content: center;
+		border: 2px solid var(--color-acier);
+		font-weight: 700;
+		cursor: pointer;
+		transition: border-color 0.2s;
+
+		&:hover {
+			border-color: var(--color-encre);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		[data-pause] {
+			display: none;
+		}
+	}
+</style>

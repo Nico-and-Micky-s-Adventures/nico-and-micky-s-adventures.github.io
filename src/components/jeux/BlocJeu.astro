@@ -1,0 +1,91 @@
+---
+import Photo from '../Photo.astro';
+import type { JeuComplet } from '../../lib/jeux';
+
+interface Props {
+	element: JeuComplet;
+	index: number;
+}
+
+const { element, index } = Astro.props;
+const { jeu, captures, une } = element;
+const autres = captures.filter((capture) => capture !== une);
+const inverse = index % 2 === 1;
+
+const trois = autres.length >= 2;
+const deux = autres.length === 1;
+const sizes = '(min-width: 768px) 66vw, 100vw';
+const nom = `view-transition-name: jeu-${jeu.id}`;
+
+// Classes complètes : Tailwind ne détecte pas les noms assemblés.
+const classePrincipale = inverse ? 'md:col-start-5' : 'md:col-start-1';
+const classeSecondaire = inverse ? 'md:col-start-1' : 'md:col-start-9';
+---
+
+<a href={`/jeux/${jeu.id}/`} class="mt-[88px] block" data-reveal>
+	{
+		trois ? (
+			<div class="grid gap-2.5 md:grid-cols-12">
+				<div
+					class:list={['shot md:row-span-2 md:row-start-1 md:col-span-8', classePrincipale]}
+					style={nom}
+				>
+					<Photo
+						src={une.data.image}
+						alt={une.data.alt}
+						sizes={sizes}
+						class="aspect-video size-full object-cover"
+					/>
+				</div>
+				{autres.slice(0, 2).map((capture, rang) => (
+					<div
+						class:list={[
+							'shot md:col-span-4',
+							classeSecondaire,
+							rang === 0 ? 'md:row-start-1' : 'md:row-start-2',
+						]}
+					>
+						<Photo
+							src={capture.data.image}
+							alt={capture.data.alt}
+							sizes="(min-width: 768px) 33vw, 100vw"
+							class="aspect-video size-full object-cover"
+						/>
+					</div>
+				))}
+			</div>
+		) : deux ? (
+			<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))] gap-2.5">
+				<div class="shot" style={nom}>
+					<Photo
+						src={une.data.image}
+						alt={une.data.alt}
+						sizes="(min-width: 900px) 50vw, 100vw"
+						class="aspect-video w-full object-cover"
+					/>
+				</div>
+				<div class="shot">
+					<Photo
+						src={autres[0].data.image}
+						alt={autres[0].data.alt}
+						sizes="(min-width: 900px) 50vw, 100vw"
+						class="aspect-video w-full object-cover"
+					/>
+				</div>
+			</div>
+		) : (
+			<div class="shot" style={nom}>
+				<Photo
+					src={une.data.image}
+					alt={une.data.alt}
+					sizes="100vw"
+					class="aspect-video w-full object-cover md:aspect-[21/9]"
+				/>
+			</div>
+		)
+	}
+	<div class="flex flex-wrap items-baseline justify-between gap-x-12 gap-y-2 pt-5">
+		<h2 class="titre text-[clamp(30px,3.6vw,52px)]">{jeu.data.titre}</h2>
+		<p class="flex-[0_1_460px] text-craie">{jeu.data.accroche}</p>
+	</div>
+</a>

@@ -1,0 +1,114 @@
+---
+import { getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import Photo from '../Photo.astro';
+import type { Capture } from '../../lib/jeux';
+
+interface Props {
+	capture: Capture;
+	mode: 'hero' | 'cote' | 'duo' | 'panorama';
+	inverse?: boolean;
+	/** `view-transition-name` du cadre de l'image. */
+	transition?: string;
+}
+
+const { capture, mode, inverse = false, transition } = Astro.props;
+const { titre, alt, image } = capture.data;
+const { Content } = await render(capture);
+const aLegende = Boolean(capture.body?.trim());
+
+// Version affichée dans la visionneuse ; sans JS, le lien ouvre cette image.
+const grande = await getImage({ src: image, width: Math.min(image.width, 1920), format: 'webp' });
+
+const tailles = {
+	hero: 'max(100vw, 534px)',
+	cote: '(min-width: 768px) 66vw, 100vw',
+	duo: '(min-width: 900px) 50vw, 100vw',
+	panorama: 'max(100vw, 925px)',
+};
+---
+
+<figure
+	class:list={[
+		mode === 'cote' && 'grid items-end gap-x-6 gap-y-4 md:grid-cols-12',
+		mode === 'panorama' && 'relative',
+	]}
+	data-reveal={mode === 'hero' ? undefined : ''}
+>
+	<div
+		class:list={[
+			mode === 'cote' && ['md:col-span-8', inverse ? 'md:col-start-5 md:row-start-1' : 'md:col-start-1'],
+			mode === 'hero' && 'parallaxe h-[clamp(300px,52vw,760px)]',
+			mode === 'panorama' && 'h-[clamp(520px,56vw,820px)]',
+			(mode === 'hero' || mode === 'panorama') && 'overflow-hidden',
+			mode !== 'hero' && mode !== 'panorama' && 'shot',
+		]}
+		style={transition ? `view-transition-name: ${transition}` : undefined}
+	>
+		<a
+			href={grande.src}
+			data-lightbox
+			data-titre={titre}
+			aria-haspopup="dialog"
+			class="block size-full cursor-zoom-in"
+		>
+			<Photo
+				src={image}
+				alt={alt}
+				sizes={tailles[mode]}
+				prioritaire={mode === 'hero'}
+				class:list={[
+					'block w-full object-cover',
+					(mode === 'hero' || mode === 'panorama') && 'size-full',
+					mode === 'duo' && 'aspect-[16/10]',
+				]}
+			/>
+		</a>
+	</div>
+
+	{
+		mode === 'panorama' && (
+			<div
+				aria-hidden="true"
+				class="pointer-events-none absolute inset-0 bg-linear-to-t from-[rgba(8,11,12,.88)] to-[rgba(8,11,12,0)_60%]"
+			/>
+		)
+	}
+
+	<figcaption
+		class:list={[
+			mode === 'cote' && ['md:col-span-4', inverse ? 'md:col-start-1 md:row-start-1' : 'md:col-start-9'],
+			mode === 'duo' && 'pt-4',
+			mode === 'hero' && 'cadre pt-4 text-[15px] text-brume',
+			mode === 'panorama' &&
+				'pointer-events-none absolute bottom-0 left-0 max-w-[620px] p-5 md:p-10',
+		]}
+	>
+		<p
+			class:list={[
+				'titre',
+				mode === 'hero' ? 'inline text-[15px] text-encre' : 'text-2xl',
+				mode === 'hero' && aLegende && 'after:content-["_·_"]',
+			]}
+			data-titre-capture
+		>
+			{titre}
+		</p>
+		{
+			aLegende && (
+				<div
+					data-legende
+					class:list={[
+						'[&>p+p]:mt-3',
+						mode === 'hero' && 'inline [&_p]:inline',
+						mode === 'cote' && 'mt-2 text-[19px] leading-[1.65] text-lin',
+						mode === 'duo' && 'mt-2 text-[17px] leading-[1.6] text-lin',
+						mode === 'panorama' && 'mt-2 text-[22px] leading-normal font-[550]',
+					]}
+				>
+					<Content />
+				</div>
+			)
+		}
+	</figcaption>
+</figure>

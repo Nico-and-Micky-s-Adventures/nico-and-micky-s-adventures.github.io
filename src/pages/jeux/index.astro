@@ -1,0 +1,21 @@
+---
+import BlocJeu from '../../components/jeux/BlocJeu.astro';
+import Layout from '../../layouts/Layout.astro';
+import { getJeux } from '../../lib/jeux';
+
+const jeux = await getJeux();
+---
+
+<Layout
+	titre="Nos jeux"
+	description="Tous les jeux dont Nico et Micky ont rapporté des images : un album par jeu, avec le récit de leurs parties."
+	image={jeux[0]?.une.data.image}
+>
+	<section class="cadre pt-14 pb-[110px]">
+		<h1 class="titre text-[clamp(44px,7vw,104px)]" data-reveal>Nos jeux</h1>
+		<p class="mt-5 max-w-[48ch] text-xl text-craie" data-reveal style="--delai: 100ms">
+			Tous les jeux dont on a rapporté des images. Choisissez-en un pour ouvrir son album complet.
+		</p>
+		{jeux.map((element, index) => <BlocJeu element={element} index={index} />)}
+	</section>
+</Layout>

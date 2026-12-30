@@ -1,12 +1,128 @@
 ---
-import { getCollection } from 'astro:content';
+import { render } from 'astro:content';
+import Photo from '../../components/Photo.astro';
+import CaptureFigure from '../../components/jeux/Capture.astro';
+import Lightbox from '../../components/jeux/Lightbox.astro';
+import Layout from '../../layouts/Layout.astro';
+import { getJeux, type Capture } from '../../lib/jeux';
 
 export async function getStaticPaths() {
-    const games = await getCollection('jeux');
+	const jeux = await getJeux();
+	return jeux.map((element, index) => ({
+		params: { slug: element.jeu.id },
+		props: { element, suivant: jeux.length > 1 ? jeux[(index + 1) % jeux.length] : undefined },
+	}));
+}
 
-    return games.map((game) => ({
-        params: { slug: game.data.slug },
-        props: { game },
-    }));
+const { element, suivant } = Astro.props;
+const { jeu, captures, une } = element;
+const { Content } = await render(jeu);
+
+// Le titre rétrécit seulement si son mot le plus long ne tient pas dans la largeur.
+const plusLong = Math.max(...jeu.data.titre.split(/\s+/).map((mot) => mot.length));
+
+// Rythme des captures restantes : côté (alterné), paire, panorama, puis on recommence.
+type Etape = { mode: 'cote' | 'duo' | 'panorama'; captures: Capture[]; inverse?: boolean };
+const restantes = captures.filter((capture) => capture !== une);
+const etapes: Etape[] = [];
+const cycle = ['cote', 'duo', 'panorama'] as const;
+for (let i = 0, n = 0, cotes = 0; i < restantes.length; n++) {
+	const reste = restantes.length - i;
+	let mode: Etape['mode'] = cycle[n % cycle.length];
+	if (mode === 'duo' && reste < 2) mode = 'panorama';
+	const prise = restantes.slice(i, i + (mode === 'duo' ? 2 : 1));
+	etapes.push({ mode, captures: prise, inverse: mode === 'cote' ? cotes++ % 2 === 1 : undefined });
+	i += prise.length;
 }
 ---
+
+<Layout titre={jeu.data.titre} description={jeu.data.accroche} image={une.data.image}>
+	<section class="cadre pt-8">
+		<h1
+			class="titre text-[min(clamp(52px,11.4vw,176px),calc((100vw-40px)/(var(--m)*0.66)))] leading-[.88]"
+			style={`--m: ${plusLong}`}
+		>
+			{jeu.data.titre}
+		</h1>
+	</section>
+
+	<div class="mt-9">
+		<CaptureFigure capture={une} mode="hero" transition={`jeu-${jeu.id}`} />
+	</div>
+
+	<section
+		class="mx-auto flex max-w-[720px] flex-col gap-6 px-6 pt-[88px] pb-12 [&>p]:text-[19px] [&>p]:leading-[1.65] [&>p]:text-lin [&>p:first-child]:text-[26px] [&>p:first-child]:leading-[1.4] [&>p:first-child]:font-[550] [&>p:first-child]:text-encre"
+	>
+		<Content />
+	</section>
+
+	<dl class="mx-auto flex max-w-[720px] flex-wrap gap-x-10 gap-y-2 px-6 pb-[88px] text-[15px] text-brume">
+		<div class="flex gap-2"><dt>Studio</dt><dd class="text-craie">{jeu.data.studio}</dd></div>
+		<div class="flex gap-2"><dt>Sortie</dt><dd class="text-craie">{jeu.data.sortie}</dd></div>
+	</dl>
+
+	<div class="mt-8 flex flex-col gap-24 pb-24">
+		{
+			etapes.map((etape) =>
+				etape.mode === 'panorama' ? (
+					<CaptureFigure capture={etape.captures[0]} mode="panorama" />
+				) : (
+					<div
+						class:list={[
+							'cadre',
+							etape.mode === 'duo' && 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))] gap-x-2.5 gap-y-8',
+						]}
+					>
+						{etape.captures.map((capture) => (
+							<CaptureFigure capture={capture} mode={etape.mode} inverse={etape.inverse} />
+						))}
+					</div>
+				),
+			)
+		}
+	</div>
+
+	{
+		suivant && (
+			<a
+				href={`/jeux/${suivant.jeu.id}/`}
+				class="shot cadre flex flex-wrap items-center justify-between gap-8 py-[72px]"
+			>
+				<span class="flex-[1_1_380px]">
+					<span class="mb-2.5 block text-brume">Jeu suivant</span>
+					<span class="titre block text-[clamp(36px,5vw,76px)]">{suivant.jeu.data.titre}</span>
+				</span>
+				<span class="flex-[0_1_460px] overflow-hidden" style={`view-transition-name: jeu-${suivant.jeu.id}`}>
+					<Photo
+						src={suivant.une.data.image}
+						alt=""
+						sizes="(min-width: 768px) 460px, 100vw"
+						class="aspect-[16/7] w-full object-cover"
+					/>
+				</span>
+			</a>
+		)
+	}
+
+	<Lightbox />
+</Layout>
+
+<style is:global>
+	@supports (animation-timeline: view()) {
+		@media (prefers-reduced-motion: no-preference) {
+			.parallaxe img {
+				scale: 1.14;
+				animation: parallaxe linear both;
+				animation-timeline: view();
+			}
+		}
+	}
+	@keyframes parallaxe {
+		from {
+			translate: 0 -6%;
+		}
+		to {
+			translate: 0 6%;
+		}
+	}
+</style>

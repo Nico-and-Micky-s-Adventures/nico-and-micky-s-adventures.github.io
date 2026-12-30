@@ -1,71 +1,18 @@
 ---
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
+import Heros from '../components/accueil/Heros.astro';
+import Mosaique from '../components/accueil/Mosaique.astro';
 import Layout from '../layouts/Layout.astro';
-import { getCollection, render } from 'astro:content';
+import { getJeux } from '../lib/jeux';
 
-const captures = await getCollection('images');
-const capture = captures[Math.floor(Math.random() * captures.length)];
-const { Content } = await render(capture);
-const imageAssets = import.meta.glob('../assets/**/*.{png,jpg,jpeg,webp,svg}', {
-	eager: true,
-	query: '?url',
-	import: 'default',
-}) as Record<string, string>;
-const imagePath = capture.data.image.replace('../../assets', '../assets');
-const imageUrl = imageAssets[imagePath];
+const jeux = await getJeux();
 ---
 
-<Layout>
-	<Header />
-	<main class="capture">
-		<div class="capture-content">
-			<div class="capture-description">
-				<h1>{capture.data.title} - {capture.data.game}</h1>
-				<article>
-					<Content />
-				</article>
-			</div>
-			<img src={imageUrl} alt={capture.data.shortDescription} />
-		</div>
-	</main>
-	<Footer />
+<Layout
+	titre="Nico & Micky's Adventures"
+	description="Les jeux que Nico et Micky explorent à deux, et les captures qu'ils en rapportent."
+	image={jeux[0]?.une.data.image}
+	enteteSurImage
+>
+	<Heros jeux={jeux} />
+	<Mosaique jeux={jeux} />
 </Layout>
-
-<style>
-	.capture {
-		width: 90%;
-		margin: 2rem auto 4rem;
-	}
-
-	.capture-content {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 4rem;
-		align-items: start;
-	}
-
-	.capture-description h1 {
-		margin: 0 0 2rem;
-		text-align: left;
-	}
-
-	article {
-		font-size: 1.15rem;
-		line-height: 1.6;
-	}
-
-	img {
-		display: block;
-		width: 100%;
-		height: auto;
-	}
-
-	@media (max-width: 700px) {
-		.capture-content {
-			grid-template-columns: 1fr;
-			gap: 2rem;
-		}
-
-	}
-</style>

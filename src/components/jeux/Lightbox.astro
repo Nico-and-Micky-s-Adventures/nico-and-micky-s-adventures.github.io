@@ -1,0 +1,260 @@
+---
+// Une seule visionneuse par page : elle lit les liens a[data-lightbox] du document.
+---
+<dialog id="visionneuse" aria-label="Visionneuse d'images">
+	<div class="vue" data-vue>
+		<div class="scene"><img alt="" data-image /></div>
+		<div class="legende">
+			<h2 class="titre" data-titre></h2>
+			<div class="texte" data-legende></div>
+		</div>
+	</div>
+	<p class="compteur" aria-live="polite" data-compteur></p>
+	<button type="button" class="bt fermer" data-fermer aria-label="Fermer">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+	</button>
+	<button type="button" class="bt prec" data-prec aria-label="Image précédente">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+	</button>
+	<button type="button" class="bt suiv" data-suiv aria-label="Image suivante">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+	</button>
+</dialog>
+
+<style is:global>
+	html:has(#visionneuse[open]) {
+		overflow: hidden;
+	}
+	#visionneuse {
+		position: fixed;
+		inset: 0;
+		width: 100%;
+		height: 100dvh;
+		max-width: none;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		color: var(--color-encre);
+		background: rgb(8, 11, 12);
+		overflow: hidden;
+	}
+	#visionneuse:not([open]) {
+		display: none;
+	}
+	#visionneuse .vue {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		padding: 64px 20px 20px;
+		touch-action: pan-y;
+	}
+	#visionneuse .scene {
+		flex: 1;
+		min-height: 0;
+		display: grid;
+		place-items: center;
+	}
+	#visionneuse .scene img {
+		max-width: 100%;
+		max-height: 100%;
+		object-fit: contain;
+	}
+	#visionneuse .legende {
+		flex: none;
+		max-height: 28dvh;
+		overflow: auto;
+		max-width: 720px;
+		width: 100%;
+		margin: 0 auto;
+		padding-top: 16px;
+	}
+	#visionneuse .legende h2 {
+		font-size: 22px;
+	}
+	#visionneuse .texte {
+		margin-top: 6px;
+		color: var(--color-lin);
+		line-height: 1.6;
+	}
+	#visionneuse .texte p + p {
+		margin-top: 10px;
+	}
+	#visionneuse .texte:empty {
+		display: none;
+	}
+	#visionneuse .compteur {
+		position: absolute;
+		top: 24px;
+		left: 20px;
+		color: var(--color-brume);
+		font-variant-numeric: tabular-nums;
+	}
+	#visionneuse .bt {
+		position: absolute;
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border-radius: 50%;
+		color: var(--color-encre);
+		background: rgba(13, 16, 17, 0.7);
+		border: 1px solid var(--color-trait);
+		cursor: pointer;
+		transition:
+			background-color 0.2s,
+			color 0.2s;
+	}
+	#visionneuse .bt:hover {
+		background: var(--color-soleil);
+		color: var(--color-nuit);
+	}
+	#visionneuse .bt svg {
+		width: 22px;
+		height: 22px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	#visionneuse .fermer {
+		top: 12px;
+		right: 12px;
+	}
+	#visionneuse .prec,
+	#visionneuse .suiv {
+		top: 40%;
+	}
+	#visionneuse .prec {
+		left: 12px;
+	}
+	#visionneuse .suiv {
+		right: 12px;
+	}
+	#visionneuse[data-seul] .prec,
+	#visionneuse[data-seul] .suiv,
+	#visionneuse[data-seul] .compteur {
+		display: none;
+	}
+	@media (min-width: 768px) {
+		#visionneuse .vue {
+			padding: 72px 96px 28px;
+		}
+		#visionneuse .prec,
+		#visionneuse .suiv {
+			top: 50%;
+			translate: 0 -50%;
+		}
+		#visionneuse .prec {
+			left: 28px;
+		}
+		#visionneuse .suiv {
+			right: 28px;
+		}
+		#visionneuse .fermer {
+			top: 20px;
+			right: 28px;
+		}
+		#visionneuse .compteur {
+			top: 32px;
+			left: 28px;
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		#visionneuse[open] {
+			animation: visionneuse-entree 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+		}
+		#visionneuse[open] .scene img {
+			animation: visionneuse-image 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+		}
+	}
+	@keyframes visionneuse-entree {
+		from {
+			opacity: 0;
+		}
+	}
+	@keyframes visionneuse-image {
+		from {
+			opacity: 0;
+			scale: 0.96;
+		}
+	}
+</style>
+
+<script>
+	const dialogue = document.querySelector<HTMLDialogElement>('#visionneuse')!;
+	const declencheurs = [...document.querySelectorAll<HTMLAnchorElement>('a[data-lightbox]')];
+	const champ = <T extends Element>(selecteur: string) => dialogue.querySelector<T>(selecteur)!;
+	const image = champ<HTMLImageElement>('[data-image]');
+	const titre = champ('[data-titre]');
+	const legende = champ('[data-legende]');
+	const compteur = champ('[data-compteur]');
+	const mouvement = matchMedia('(prefers-reduced-motion: no-preference)');
+
+	let courant = 0;
+
+	function afficher(index: number, animer = false) {
+		courant = (index + declencheurs.length) % declencheurs.length;
+		const lien = declencheurs[courant];
+		const figure = lien.closest('figure');
+		image.src = lien.href;
+		image.alt = lien.querySelector('img')?.alt ?? '';
+		titre.textContent = lien.dataset.titre ?? '';
+		legende.innerHTML = figure?.querySelector('[data-legende]')?.innerHTML ?? '';
+		compteur.textContent = `${courant + 1} / ${declencheurs.length}`;
+		if (animer && mouvement.matches) {
+			image.animate([{ opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1 }], {
+				duration: 350,
+				easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
+			});
+		}
+		for (const voisin of [courant - 1, courant + 1]) {
+			new Image().src = declencheurs[(voisin + declencheurs.length) % declencheurs.length].href;
+		}
+	}
+
+	declencheurs.forEach((lien, index) => {
+		lien.addEventListener('click', (evenement) => {
+			if (evenement.metaKey || evenement.ctrlKey || evenement.shiftKey) return;
+			evenement.preventDefault();
+			dialogue.toggleAttribute('data-seul', declencheurs.length < 2);
+			afficher(index);
+			dialogue.showModal();
+		});
+	});
+
+	const aller = (pas: number) => declencheurs.length > 1 && afficher(courant + pas, true);
+	champ('[data-prec]').addEventListener('click', () => aller(-1));
+	champ('[data-suiv]').addEventListener('click', () => aller(1));
+	champ('[data-fermer]').addEventListener('click', () => dialogue.close());
+
+	dialogue.addEventListener('keydown', (evenement) => {
+		if (evenement.key === 'ArrowLeft') aller(-1);
+		else if (evenement.key === 'ArrowRight') aller(1);
+	});
+
+	// Un clic sur le fond, hors image, boutons et légende, ferme la visionneuse.
+	dialogue.addEventListener('click', (evenement) => {
+		if (!(evenement.target as Element).closest('img, button, .legende')) dialogue.close();
+	});
+
+	// Après navigation, le focus revient à la capture affichée en dernier.
+	dialogue.addEventListener('close', () => {
+		declencheurs[courant].focus({ preventScroll: false });
+	});
+
+	let departX = 0;
+	let departY = 0;
+	dialogue.addEventListener('pointerdown', (evenement) => {
+		departX = evenement.clientX;
+		departY = evenement.clientY;
+	});
+	dialogue.addEventListener('pointerup', (evenement) => {
+		if (evenement.pointerType === 'mouse') return;
+		const dx = evenement.clientX - departX;
+		if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(evenement.clientY - departY) * 1.5) {
+			aller(dx < 0 ? 1 : -1);
+		}
+	});
+</script>

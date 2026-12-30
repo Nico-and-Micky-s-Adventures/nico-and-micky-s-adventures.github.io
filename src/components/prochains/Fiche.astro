@@ -1,0 +1,50 @@
+---
+import { render } from 'astro:content';
+import type { Prochain } from '../../lib/jeux';
+import Photo from '../Photo.astro';
+import { cadrage } from './cadrage';
+
+interface Props {
+	prochain: Prochain;
+	active: boolean;
+}
+
+const { prochain, active } = Astro.props;
+const { titre, accroche, studio, sortie, lien, credit, images } = prochain.data;
+const { Content } = await render(prochain);
+---
+
+<!-- Fiches empilées dans la même cellule ; sans JS, elles se suivent en liste avec leur image. -->
+<article
+	data-active={active ? '' : undefined}
+	class="invisible col-start-1 row-start-1 opacity-0 transition-[opacity,visibility] duration-300 data-active:visible data-active:opacity-100 noscript:visible noscript:row-auto noscript:opacity-100"
+>
+	<Photo
+		src={images[0].src}
+		alt={images[0].alt}
+		sizes="(min-width: 700px) 640px, 100vw"
+		largeurs={[480, 800, 1280]}
+		class={`mb-6 hidden aspect-video w-full noscript:block noscript:max-w-3xl ${cadrage(images[0].src)}`}
+	/>
+	<div class="gap-x-16 lg:flex">
+		<div class="max-w-[60ch] lg:flex-1">
+			<h2 class="titre text-[clamp(30px,3.6vw,52px)]">{titre}</h2>
+			<p class="mt-3 text-[19px] text-lin">{accroche}</p>
+			<div class="mt-3 space-y-3 text-craie"><Content /></div>
+		</div>
+		<div class="lg:w-75 lg:shrink-0">
+			<dl class="mt-6 flex flex-wrap gap-x-10 gap-y-3 lg:mt-1">
+				<div>
+					<dt class="text-[15px] text-brume">Studio</dt>
+					<dd class="font-semibold">{studio}</dd>
+				</div>
+				<div>
+					<dt class="text-[15px] text-brume">Sortie</dt>
+					<dd class="font-semibold">{sortie}</dd>
+				</div>
+			</dl>
+			<a href={lien} class="bouton mt-6" aria-label={`Site officiel de ${titre}`}>Site officiel</a>
+			<p class="mt-5 text-[15px] text-brume">{credit}</p>
+		</div>
+	</div>
+</article>

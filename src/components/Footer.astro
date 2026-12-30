@@ -1,24 +1,12 @@
-<footer>
-    <div class="footer-line"></div>
-    <p>© Micky MARI - Nicolas MAZEAU - Tous droits réservés - 2026</p>
+---
+const surProchains = Astro.url.pathname.startsWith('/prochains-jeux');
+---
+
+<footer
+	class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-trait px-5 py-8 text-brume md:px-10"
+>
+	<p>© Micky MARI - Nicolas MAZEAU - 2026</p>
+	<a href={surProchains ? '/jeux/' : '/prochains-jeux/'} class="py-1 text-encre underline underline-offset-5 hover:text-soleil">
+		{surProchains ? 'Revoir tous nos jeux' : 'Voir nos prochains jeux'}
+	</a>
 </footer>
-
-<style>
-    footer {
-        font-family: Inter, Roboto, 'Helvetica Neue', 'Arial Nova', 'Nimbus Sans', Arial, sans-serif;
-        text-align: center;
-        height: 5%;
-        margin-top: auto;
-    }
-
-    .footer-line {
-        width: 100%;
-        height: 2px;
-        background-color: black;
-    }
-
-    p {
-        margin: 1.5rem 5% 0;
-        font-size: 1rem;
-    }
-</style>

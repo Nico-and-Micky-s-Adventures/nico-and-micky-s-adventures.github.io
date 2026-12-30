@@ -1,33 +1,86 @@
+---
+import '../styles/global.css';
+import police from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+
+interface Props {
+	titre: string;
+	description: string;
+	image?: ImageMetadata;
+	enteteSurImage?: boolean;
+}
+
+const { titre, description, image, enteteSurImage } = Astro.props;
+
+const nomDuSite = "Nico & Micky's Adventures";
+const titreComplet = titre === nomDuSite ? titre : `${titre} | ${nomDuSite}`;
+const url = new URL(Astro.url.pathname, Astro.site);
+const apercu =
+	image && (await getImage({ src: image, width: Math.min(image.width, 1200), format: 'jpg' }));
+---
+
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{titreComplet}</title>
+		<meta name="description" content={description} />
+		<meta name="theme-color" content="#0d1011" />
+		<link rel="canonical" href={url} />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Nico and Micky's Adventrures</title>
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
+		<link rel="preload" href={police} as="font" type="font/woff2" crossorigin />
+
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content={nomDuSite} />
+		<meta property="og:locale" content="fr_FR" />
+		<meta property="og:title" content={titre} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={url} />
+		{
+			apercu && (
+				<>
+					<meta property="og:image" content={new URL(apercu.src, Astro.site)} />
+					<meta property="og:image:width" content={String(apercu.attributes.width)} />
+					<meta property="og:image:height" content={String(apercu.attributes.height)} />
+					<meta name="twitter:card" content="summary_large_image" />
+				</>
+			)
+		}
 	</head>
-	<body>
-		<slot />
+	<body class="flex min-h-dvh flex-col">
+		<a
+			href="#contenu"
+			class="bouton sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-20 focus:px-6 focus:py-3"
+		>
+			Aller au contenu
+		</a>
+		<Header surImage={enteteSurImage} />
+		<main id="contenu" tabindex="-1" class="flex-1 outline-none">
+			<slot />
+		</main>
+		<Footer />
+
+		<script>
+			// La marge basse reste inférieure à la hauteur du pied de page : le dernier bloc apparaît toujours.
+			const observateur = new IntersectionObserver(
+				(entrees) => {
+					for (const { isIntersecting, boundingClientRect, target } of entrees) {
+						if (isIntersecting) {
+							target.setAttribute('data-reveal', '');
+							observateur.unobserve(target);
+						} else if (boundingClientRect.top >= innerHeight) {
+							target.setAttribute('data-reveal', 'attente');
+						}
+					}
+				},
+				{ rootMargin: '0px 0px -60px' },
+			);
+			document.querySelectorAll('[data-reveal]').forEach((element) => observateur.observe(element));
+		</script>
 	</body>
 </html>
-
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		min-height: 100%;
-	}
-
-	body {
-		min-height: 100vh;
-		display: flex;
-		flex-direction: column;
-	}
-
-	body > :global(*) {
-		flex-shrink: 0;
-	}
-</style>

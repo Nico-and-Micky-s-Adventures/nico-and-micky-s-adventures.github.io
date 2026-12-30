@@ -1,0 +1,133 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+@theme {
+	--font-sans: 'Archivo Variable', sans-serif;
+
+	--color-nuit: #0d1011;
+	--color-encre: #eef2ef;
+	--color-soleil: #ffd02e;
+	--color-brume: #a9b5b2;
+	--color-craie: #c3cdca;
+	--color-lin: #dbe2df;
+	--color-trait: #2c3536;
+	--color-acier: #6f7d7b;
+}
+
+@layer base {
+	html {
+		color-scheme: dark;
+		background: var(--color-nuit);
+	}
+
+	body {
+		color: var(--color-encre);
+		font-size: 17px;
+		line-height: 1.55;
+	}
+
+	a:hover {
+		color: var(--color-soleil);
+	}
+
+	:focus-visible {
+		outline: 3px solid var(--color-soleil);
+		outline-offset: 3px;
+	}
+}
+
+@utility titre {
+	font-weight: 850;
+	font-stretch: 118%;
+	letter-spacing: -0.02em;
+	line-height: 0.98;
+	text-wrap: balance;
+}
+
+@utility cadre {
+	width: 100%;
+	max-width: 1520px;
+	margin-inline: auto;
+	padding-inline: 20px;
+
+	@variant md {
+		padding-inline: 40px;
+	}
+}
+
+@utility bouton {
+	display: inline-block;
+	padding: 14px 26px;
+	background: var(--color-soleil);
+	color: var(--color-nuit);
+	font-weight: 750;
+	transition: background-color 0.2s;
+
+	&:hover {
+		background: #fff;
+	}
+}
+
+@utility shot {
+	overflow: hidden;
+
+	& img {
+		transition: scale 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+
+	&:hover img {
+		scale: 1.05;
+	}
+}
+
+/* Tout est animé dès le premier rendu, sans JS ; le script de Layout remet
+   en attente ce qui se trouve sous la ligne de flottaison. */
+@media screen and (prefers-reduced-motion: no-preference) {
+	[data-reveal] {
+		animation: apparition 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--delai, 0ms) backwards;
+	}
+
+	[data-reveal='attente'] {
+		animation: none;
+		opacity: 0;
+	}
+}
+
+@keyframes apparition {
+	from {
+		opacity: 0;
+		translate: 0 24px;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	@view-transition {
+		navigation: auto;
+	}
+}
+
+::view-transition-group(*) {
+	animation-duration: 0.45s;
+	animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 0.25s;
+}
+
+/* Les deux images d'un morphing n'ont pas le même format : on recadre au lieu de déborder. */
+::view-transition-old(*),
+::view-transition-new(*) {
+	height: 100%;
+	object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}

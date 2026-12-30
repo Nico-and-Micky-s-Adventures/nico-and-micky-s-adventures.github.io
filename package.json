@@ -12,7 +12,11 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.3.3"
+    "@fontsource-variable/archivo": "^6.0.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.3.3",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5"
   },
   "allowScripts": {
     "esbuild": true

@@ -1,168 +1,72 @@
 ---
-import astroLogo from '../assets/astro.svg';
-import background from '../assets/background.svg';
+interface Props {
+	surImage?: boolean;
+}
+
+const { surImage = false } = Astro.props;
+
+const chemin = Astro.url.pathname.replace(/\/*$/, '/');
+const liens = [
+	{ href: '/', texte: 'Accueil' },
+	{ href: '/jeux/', texte: 'Nos jeux' },
+	{ href: '/prochains-jeux/', texte: 'Prochains jeux' },
+	{ href: '/a-propos/', texte: 'À propos' },
+].map((lien) => ({
+	...lien,
+	actif: lien.href === '/' ? chemin === '/' : chemin.startsWith(lien.href),
+}));
 ---
 
-<div id="container">
-	<img id="background" src={background.src} alt="" fetchpriority="high" />
-	<main>
-		<section id="header">
-            <section id="menus"> 
-                <a class="header-link" href=""> Nico and Micky's Adventures </a>
-                <a class="header-link" href=""> Nouvelle Series </a>
-                <a class="header-link" href=""> Jeux du moment </a>
-                <a class="header-link" href=""> Galerie </a>
-            </section>
-            <section id="burger">
-                <button type="button" aria-label="Ouvrir le menu" aria-controls="side-menu" aria-expanded="false">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </button>
-            </section>
-		</section>
-	</main>
-    <div id="ligne"></div>
-</div>
+<header
+	class:list={[
+		'group inset-x-0 top-0 z-10 flex h-20 items-center justify-between gap-4 px-5 [view-transition-name:entete] md:h-24 md:px-10',
+		surImage ? 'absolute' : 'relative',
+	]}
+>
+	<a href="/" class="py-2.5 text-[17px] font-extrabold font-stretch-[112%] md:text-xl">
+		Nico & Micky's Adventures
+	</a>
 
-<nav id="side-menu" aria-label="Menu secondaire" aria-hidden="true" inert>
-    <a href="#a-propos">A propos</a>
-    <a href="#projets-irl">Projets IRL</a>
-    <a href="#livre-jeux">Livre de jeux possédés</a>
-    <a href="#rocketwatch">RocketWatch</a>
-</nav>
+	<button
+		type="button"
+		popovertarget="menu"
+		aria-label="Menu"
+		class="-mr-2.5 grid size-11 shrink-0 cursor-pointer place-items-center md:hidden"
+	>
+		<svg
+			aria-hidden="true"
+			viewBox="0 0 24 24"
+			class="size-6 fill-none stroke-current stroke-[2.5]"
+		>
+			<path class="group-has-[:popover-open]:hidden" d="M2 6h20M2 12h20M2 18h20"></path>
+			<path class="not-group-has-[:popover-open]:hidden" d="m4 4 16 16M20 4 4 20"></path>
+		</svg>
+	</button>
 
-<script>
-    const burger = document.querySelector<HTMLButtonElement>('#burger button');
-    const sideMenu = document.querySelector<HTMLElement>('#side-menu');
-
-    if (burger && sideMenu) {
-        const setMenuState = (isOpen: boolean) => {
-            burger.setAttribute('aria-expanded', String(isOpen));
-            burger.setAttribute('aria-label', isOpen ? 'Fermer le menu' : 'Ouvrir le menu');
-            sideMenu.setAttribute('aria-hidden', String(!isOpen));
-            sideMenu.toggleAttribute('inert', !isOpen);
-            sideMenu.classList.toggle('is-open', isOpen);
-        };
-
-        burger.addEventListener('click', () => {
-            setMenuState(burger.getAttribute('aria-expanded') !== 'true');
-        });
-
-        sideMenu.addEventListener('click', (event) => {
-            if (event.target instanceof HTMLAnchorElement) {
-                setMenuState(false);
-            }
-        });
-    }
-</script>
-
-<style>
-	#background {
-		position: fixed;
-		top: 0;
-		left: 0;
-		width: 100%;
-		height: 100%;
-		z-index: -1;
-		filter: blur(100px);
-	}
-
-	#container {
-		font-family: Inter, Roboto, 'Helvetica Neue', 'Arial Nova', 'Nimbus Sans', Arial, sans-serif;
-		height: 15%;
-	}
-
-	main {
-		height: 100%;
-		display: flex;
-		justify-content: center;
-	}
-
-	#header {
-		display: flex;
-		flex-direction: row;
-        width: 100%;
-	}
-    
-    #menus {
-        flex: 1;
-		display: flex;
-		align-items: center;
-        justify-content: space-between;
-        text-align: center;
-        margin: 1% 5% 1% 5%;
-	}
-
-    #burger {
-		display: flex;
-		align-items: center;
-		flex-direction: row;
-		justify-content: right;
-        margin: 1% 5% 1% 0;
-        position: relative;
-        z-index: 2;
-    }
-
-    #burger button {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        width: 2.5rem;
-        height: 2rem;
-        flex-shrink: 0;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        cursor: pointer;
-    }
-
-    #burger button span {
-        display: block;
-        width: 100%;
-        height: 3px;
-        border-radius: 999px;
-        background-color: black;
-    }
-
-    #side-menu {
-        position: fixed;
-        top: 0;
-        right: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 2rem;
-        width: 20%;
-        height: 100vh;
-        padding: 8rem 2rem 2rem;
-        box-sizing: border-box;
-        opacity: 0;
-        pointer-events: none;
-        transform: translateX(100%);
-        transition: opacity 180ms ease, transform 180ms ease;
-        z-index: 1;
-    }
-
-    #side-menu.is-open {
-        opacity: 1;
-        pointer-events: auto;
-        transform: translateX(0);
-    }
-
-    #side-menu a {
-        font-size: 1.25rem;
-        text-align: center;
-        text-decoration: none;
-    }
-    
-    #ligne {
-        background-color: black;
-        height: 2px;
-    }
-
-    a {
-        font-size: xx-large;
-        text-decoration: none;
-    }
-</style>
+	<!-- L'API popover ouvre, ferme (Échap, clic à côté) et rend le focus sans JS. -->
+	<nav
+		id="menu"
+		popover
+		aria-label="Navigation principale"
+		class="absolute inset-x-0 top-20 bottom-auto m-0 w-full max-w-none border-y border-trait bg-nuit px-5 py-4 text-encre md:static md:block md:w-auto md:overflow-visible md:border-0 md:bg-transparent md:p-0"
+	>
+		<ul class="flex flex-col gap-1 text-2xl font-semibold md:flex-row md:gap-7 md:text-[17px]">
+			{
+				liens.map(({ href, texte, actif }) => (
+					<li>
+						<a
+							href={href}
+							aria-current={actif ? (chemin === href ? 'page' : 'true') : undefined}
+							class:list={[
+								'inline-block border-b-3 py-2.5',
+								actif ? 'border-soleil' : 'border-transparent',
+							]}
+						>
+							{texte}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</nav>
+</header>

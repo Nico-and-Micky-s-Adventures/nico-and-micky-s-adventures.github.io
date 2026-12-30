@@ -1,0 +1,83 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Photo from '../components/Photo.astro';
+import { getJeux } from '../lib/jeux';
+
+const jeux = await getJeux();
+const fond = jeux.find(({ jeu }) => jeu.id === 'astroneer') ?? jeux[0];
+
+const personnes = [
+	{ nom: 'Nico', initiale: 'N', teinte: 'bg-[#26403f]' },
+	{ nom: 'Micky', initiale: 'M', teinte: 'bg-[#4a3a24]' },
+];
+---
+
+<Layout
+	titre="À propos"
+	description="Nico et Micky explorent les jeux à deux, et rapportent les captures et les histoires qui vont avec."
+>
+	<section class="cadre pt-12 pb-24 md:pt-12">
+		<h1
+			data-reveal
+			class="titre max-w-[17ch] text-[clamp(36px,5.6vw,84px)]"
+		>
+			On est deux, on joue ensemble et on s'arrête souvent en pleine partie parce que la lumière
+			est belle.
+		</h1>
+
+		<div class="mt-[72px] grid grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))] gap-x-3 gap-y-12">
+			{
+				personnes.map(({ nom, initiale, teinte }, index) => (
+					<article data-reveal style={`--delai: ${index * 120}ms`}>
+						<div
+							class={`flex aspect-5/4 w-full items-center justify-center overflow-hidden p-6 text-center text-encre ${teinte}`}
+						>
+							<span class="flex flex-col items-center gap-4">
+								<span aria-hidden="true" class="titre text-[clamp(120px,22vw,260px)] text-encre/30">
+									{initiale}
+								</span>
+								<span class="text-[17px] font-[650] text-lin">
+									Le portrait de {nom} arrive bientôt.
+								</span>
+							</span>
+						</div>
+						<h2 class="titre mt-[22px] text-[clamp(34px,4vw,60px)]">{nom}</h2>
+					</article>
+				))
+			}
+		</div>
+	</section>
+
+	<section
+		data-reveal
+		class="relative flex min-h-[620px] items-end overflow-hidden bg-[#1a2123]"
+	>
+		{
+			fond && (
+				<>
+					<Photo
+						src={fond.une.data.image}
+						alt={fond.une.data.alt}
+						sizes="max(100vw, 1100px)"
+						class="absolute inset-0 size-full object-cover"
+					/>
+					<div
+						aria-hidden="true"
+						class="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,11,12,0.35)_0%,rgba(8,11,12,0.9)_55%,rgba(8,11,12,0.95)_100%)] md:bg-[linear-gradient(90deg,rgba(8,11,12,0.95)_20%,rgba(8,11,12,0.7)_48%,rgba(8,11,12,0.05)_80%)]"
+					/>
+				</>
+			)
+		}
+		<div class="cadre relative py-14 md:py-14">
+			<div class="max-w-[640px]">
+				<h2 class="titre text-[clamp(28px,3.2vw,46px)]">Pourquoi ce site</h2>
+				<p class="mt-[18px] mb-7 text-xl leading-[1.6]">
+					Ce site, c'est l'album de tout ça : les jeux qu'on a explorés, les images qu'on en a
+					rapportées, et les histoires qui vont avec. Pas de notes, pas de tests. Juste ce qu'on a
+					vu et ce qu'on a aimé.
+				</p>
+				<a href="/jeux/" class="bouton">Parcourir nos jeux</a>
+			</div>
+		</div>
+	</section>
+</Layout>

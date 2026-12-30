@@ -1,0 +1,23 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout
+	titre="Page introuvable"
+	description="Cette page n'existe pas, ou alors elle a été prise hors champ."
+>
+	<section class="cadre py-24 md:py-32">
+		<p data-reveal class="font-bold text-soleil">Erreur 404</p>
+		<h1 data-reveal style="--delai: 120ms" class="titre mt-4 text-[clamp(48px,9vw,140px)]">
+			Hors cadre.
+		</h1>
+		<p data-reveal style="--delai: 240ms" class="mt-8 max-w-[52ch] text-xl leading-[1.6] text-craie">
+			Cette page n'existe pas, ou alors elle a été prise hors champ. Rien à voir ici, on vous
+			ramène au bon endroit.
+		</p>
+		<div data-reveal style="--delai: 360ms" class="mt-12 flex flex-wrap gap-4">
+			<a href="/" class="bouton">Retour à l'accueil</a>
+			<a href="/jeux/" class="bouton">Voir nos jeux</a>
+		</div>
+	</section>
+</Layout>

@@ -1,0 +1,238 @@
+---
+import type { JeuComplet } from '../../lib/jeux';
+import Photo from '../Photo.astro';
+
+interface Props {
+	jeux: JeuComplet[];
+}
+
+const { jeux } = Astro.props;
+const plusieurs = jeux.length > 1;
+---
+
+<section data-heros class="relative flex min-h-[720px] flex-col overflow-hidden md:min-h-[max(800px,100svh)]">
+	<h1 class="sr-only">Nico & Micky's Adventures</h1>
+
+	{
+		jeux.map(({ jeu, une }, i) => (
+			<div data-image inert={i > 0} class="image absolute inset-0">
+				<Photo
+					src={une.data.image}
+					alt={une.data.alt}
+					sizes="max(100vw, 178vh)"
+					prioritaire={i === 0}
+					class="size-full object-cover"
+					data-vt={`jeu-${jeu.id}`}
+					style={i === 0 ? `view-transition-name: jeu-${jeu.id}` : undefined}
+				/>
+			</div>
+		))
+	}
+
+	<div
+		aria-hidden="true"
+		class="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,11,12,.72)_0,rgba(8,11,12,0)_22%,rgba(8,11,12,0)_40%,rgba(8,11,12,.9)_100%)]"
+	>
+	</div>
+
+	<div aria-hidden="true" class="pointer-events-none absolute inset-x-3 top-[88px] bottom-3 md:inset-x-10 md:top-[104px] md:bottom-10">
+		<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="size-full">
+			<path
+				d="M0 8V0H4M96 0H100V8M100 92V100H96M4 100H0V92"
+				fill="none"
+				stroke="#fff"
+				stroke-width="2"
+				vector-effect="non-scaling-stroke"></path>
+			<path
+				d="M33.3 0V100M66.6 0V100M0 33.3H100M0 66.6H100"
+				fill="none"
+				stroke="#fff"
+				stroke-opacity=".16"
+				stroke-width="1"
+				vector-effect="non-scaling-stroke"></path>
+		</svg>
+	</div>
+
+	<div class="relative mt-auto flex flex-wrap items-end justify-between gap-9 px-5 pt-32 pb-10 md:px-[72px] md:pb-[72px]">
+		<div class="grid min-w-0 flex-[1_1_460px] items-end">
+			{
+				jeux.map(({ jeu }, i) => (
+					<div data-texte inert={i > 0} class="texte col-start-1 row-start-1">
+						<h2 class="titre text-[clamp(42px,6.2vw,92px)]">{jeu.data.titre}</h2>
+						<p class="mt-[18px] mb-6 max-w-[46ch] text-[19px]">{jeu.data.accroche}</p>
+						<a href={`/jeux/${jeu.id}/`} class="bouton">
+							Voir la page du jeu
+						</a>
+					</div>
+				))
+			}
+		</div>
+
+		{
+			plusieurs && (
+				<div data-controles hidden class="min-w-0 flex-[0_1_540px]">
+					<div class="mb-3 flex items-center justify-between gap-4">
+						<h2 class="text-[17px] font-semibold">Nos dernières captures</h2>
+						<button
+							type="button"
+							data-pause
+							aria-label="Mettre le diaporama en pause"
+							class="group/pause -my-2 grid size-11 shrink-0 cursor-pointer place-items-center"
+						>
+							<svg aria-hidden="true" viewBox="0 0 24 24" class="size-6 fill-current">
+								<path class="group-data-[etat=pause]/pause:hidden" d="M6 4h4v16H6zM14 4h4v16h-4z" />
+								<path class="not-group-data-[etat=pause]/pause:hidden" d="M7 4l13 8-13 8z" />
+							</svg>
+						</button>
+					</div>
+					<div
+						class="grid gap-2"
+						style={`grid-template-columns: repeat(${Math.min(jeux.length, 6)}, minmax(0, 1fr)); max-width: ${Math.min(jeux.length, 6) * 108}px`}
+					>
+						{jeux.map(({ jeu, une }, i) => (
+							<button
+								type="button"
+								data-vignette
+								aria-pressed={i === 0 ? 'true' : 'false'}
+								aria-label={`Afficher ${jeu.data.titre}`}
+								class="aspect-square cursor-pointer transition-shadow duration-200 aria-pressed:shadow-[0_0_0_3px_var(--color-soleil)]"
+							>
+								<Photo
+									src={une.data.image}
+									alt=""
+									sizes="(min-width: 768px) 192px, 32vw"
+									largeurs={[200, 400]}
+									class="block size-full object-cover"
+								/>
+							</button>
+						))}
+					</div>
+				</div>
+			)
+		}
+	</div>
+</section>
+
+<style>
+	.image {
+		transition: opacity 0.7s;
+	}
+	.image[inert] {
+		opacity: 0;
+	}
+	.image :global(img) {
+		transition: scale 0s 0.7s;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.image:not([inert]) :global(img) {
+			scale: 1.07;
+			transition: scale 9s linear;
+		}
+	}
+	.texte {
+		transition:
+			opacity 0.6s 0.25s,
+			translate 0.6s 0.25s;
+	}
+	.texte[inert] {
+		opacity: 0;
+		translate: 0 18px;
+		visibility: hidden;
+		transition:
+			opacity 0.35s,
+			translate 0.35s,
+			visibility 0s 0.35s;
+	}
+</style>
+
+<script>
+	const racine = document.querySelector<HTMLElement>('[data-heros]');
+	const controles = racine?.querySelector<HTMLElement>('[data-controles]');
+
+	if (racine && controles) {
+		const images = [...racine.querySelectorAll<HTMLElement>('[data-image]')];
+		const textes = [...racine.querySelectorAll<HTMLElement>('[data-texte]')];
+		const vignettes = [...controles.querySelectorAll<HTMLButtonElement>('[data-vignette]')];
+		const bouton = controles.querySelector<HTMLButtonElement>('[data-pause]')!;
+		const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const n = images.length;
+
+		let courant = 0;
+		let cible = 0;
+		let minuteur = 0;
+		let enPause = reduit;
+		let survol = false;
+		let focus = false;
+
+		controles.hidden = false;
+
+		// Un nom de transition de vue doit rester unique : seule l'image visible le porte.
+		const noms = images.map((el) => el.querySelector('img')!.dataset.vt!);
+		const appliquerNom = (i: number) =>
+			images.forEach((el, k) => (el.querySelector('img')!.style.viewTransitionName = k === i ? noms[k] : ''));
+
+		const majBouton = () => {
+			bouton.dataset.etat = enPause ? 'pause' : 'lecture';
+			bouton.setAttribute('aria-label', enPause ? 'Relancer le diaporama' : 'Mettre le diaporama en pause');
+		};
+
+		const planifier = () => {
+			clearTimeout(minuteur);
+			if (!enPause && !survol && !focus && !document.hidden) {
+				minuteur = window.setTimeout(() => aller(courant + 1), 7000);
+			}
+		};
+
+		// Charge et décode l'image avant de l'afficher (les suivantes sont en lazy).
+		const pret = (i: number) => {
+			const img = images[i].querySelector('img')!;
+			img.loading = 'eager';
+			return Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 2000))]);
+		};
+
+		async function aller(vers: number) {
+			const i = (vers + n) % n;
+			if (i === courant) return planifier();
+			const jeton = ++cible;
+			await pret(i);
+			if (jeton !== cible) return;
+
+			appliquerNom(i);
+			images.forEach((el, k) => (el.inert = k !== i));
+			textes.forEach((el, k) => (el.inert = k !== i));
+			vignettes.forEach((el, k) => el.setAttribute('aria-pressed', String(k === i)));
+			courant = i;
+			planifier();
+			pret((i + 1) % n);
+		}
+
+		bouton.addEventListener('click', () => {
+			enPause = !enPause;
+			majBouton();
+			planifier();
+		});
+		vignettes.forEach((el, k) => el.addEventListener('click', () => aller(k)));
+		controles.addEventListener('keydown', (e) => {
+			const k = vignettes.indexOf(e.target as HTMLButtonElement);
+			const pas = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+			if (k < 0 || !pas) return;
+			e.preventDefault();
+			vignettes[(k + pas + n) % n].focus();
+			aller(k + pas);
+		});
+		controles.addEventListener('pointerenter', () => ((survol = true), planifier()));
+		controles.addEventListener('pointerleave', () => ((survol = false), planifier()));
+		controles.addEventListener('focusin', () => ((focus = true), planifier()));
+		controles.addEventListener('focusout', (e) => {
+			if (!controles.contains(e.relatedTarget as Node)) {
+				focus = false;
+				planifier();
+			}
+		});
+		document.addEventListener('visibilitychange', planifier);
+
+		majBouton();
+		planifier();
+		addEventListener('load', () => pret(1), { once: true });
+	}
+</script>
